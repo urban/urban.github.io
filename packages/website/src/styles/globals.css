@@ -260,7 +260,7 @@
     max-width: 36rem;
   }
   .home-intro .site-text[data-variant="body"] {
-    max-width: 39rem;
+    max-width: 40rem;
     margin-top: 1.5rem;
   }
   .home-projects {
@@ -323,10 +323,26 @@
   .contact-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem 1.5rem;
+    align-items: center;
+    gap: 0.5rem;
     margin-top: 1.25rem;
     list-style: none;
-    font-size: 0.875rem;
+    color: var(--site-muted);
+  }
+  .contact-links li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .contact-links .site-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .contact-links .site-link:hover {
+    color: var(--site-link-hover);
   }
   .site-footer {
     border-top: 1px solid var(--site-rule);

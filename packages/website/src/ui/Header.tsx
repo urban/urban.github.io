@@ -17,7 +17,8 @@ const Header = ({
       <Container>
         <div className="site-header-content">
           <a className="site-wordmark" href="/">
-            <img src="/uf-logo.svg" alt="" aria-hidden="true" />
+            <img className="dark:hidden" src="/uf-logo.svg" alt="" aria-hidden="true" />
+            <img className="hidden dark:block" src="/uf-logo-white.svg" alt="" aria-hidden="true" />
             <span>{siteName}</span>
           </a>
           {(sections.now || sections.garden) && (
