@@ -7,6 +7,7 @@ createdAt: 2026-03-31
 updatedAt: 2026-03-31
 demoURL: "https://urbanfaubion.com"
 repoURL: "https://github.com/urban/urban.github.io"
+published: false
 ---
 
 This repo is a monorepo my personal website at [urbanfaubion.com](https://urbanfaubion.com).
