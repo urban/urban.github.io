@@ -8,13 +8,6 @@
 After making changes, run `pnpm run check` to run all validations. This will check
 for linting errors, formatting issues, type errors, and run test.
 
-# Changesets
-
-Every pull request should include a changeset describing the changes made.
-Changesets are added to the `.changeset/` directory.
-
-There should one be ONE changeset per pull request.
-
 ## Code Quality Standards
 
 - Make minimal, surgical changes
