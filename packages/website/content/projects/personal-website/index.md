@@ -19,7 +19,6 @@ At the top level, it contains a Next.js 16 static site plus a couple of reusable
 - packages/website — the actual site
 - packages/build-graph — a markdown/wiki-link graph builder
 - packages/graph-view — an interactive graph renderer using Pixi.js + d3-force
-- packages/oxc-config — shared lint config
 
 ## What the website does
 
