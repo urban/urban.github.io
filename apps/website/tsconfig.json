@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "types": ["bun", "node", "vite/client", "effect/ui/html/HtmlServerViteDocument"],
+    "noEmit": true
+  },
+  "include": ["src", "vite.config.ts"]
+}
