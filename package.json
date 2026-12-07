@@ -24,10 +24,5 @@
   "engines": {
     "node": ">= 24.12.0"
   },
-  "packageManager": "pnpm@10.8.1",
-  "pnpm": {
-    "overrides": {
-      "@effect/platform-node-shared": "4.1.4"
-    }
-  }
+  "packageManager": "pnpm@10.8.1"
 }
