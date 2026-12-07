@@ -53,29 +53,55 @@ const applyTheme = (dark: boolean) => {
   style.remove()
 }
 
-export const ThemeBrowser = Layer.mergeAll(
-  RestoreTheme.toLayer(() =>
-    Effect.sync(() => ThemeMessage.Restored({ preference: readPreference() })),
-  ),
-  PersistTheme.toLayer(({ preference }) =>
-    Effect.sync(() => {
-      try {
-        localStorage.setItem(preferenceKey, preference)
-      } catch {
-        // The current page can still switch themes with storage unavailable.
-      }
-      applyTheme(
-        preference === "dark" || (preference === "system" && window.matchMedia(mediaQuery).matches),
-      )
-    }),
-  ),
-  ApplySystemTheme.toLayer(({ dark }) => Effect.sync(() => applyTheme(dark))),
-  Layer.sync(ThemeMedia, () =>
-    Stream.fromEventListener<MediaQueryListEvent>(window.matchMedia(mediaQuery), "change").pipe(
-      Stream.map((event) => event.matches),
+const prefersDark = (preference: typeof Preference.Type) =>
+  preference === "dark" || (preference === "system" && window.matchMedia(mediaQuery).matches)
+
+const savePreference = (preference: typeof Preference.Type) => {
+  try {
+    localStorage.setItem(preferenceKey, preference)
+  } catch {
+    // The current page can still switch themes with storage unavailable.
+  }
+}
+
+const browserTheme = (
+  restore: () => typeof Preference.Type,
+  save?: (preference: typeof Preference.Type) => void,
+) =>
+  Layer.mergeAll(
+    RestoreTheme.toLayer(() => Effect.sync(() => ThemeMessage.Restored({ preference: restore() }))),
+    PersistTheme.toLayer(({ preference }) =>
+      Effect.sync(() => {
+        save?.(preference)
+        applyTheme(prefersDark(preference))
+      }),
     ),
-  ),
-)
+    ApplySystemTheme.toLayer(({ dark }) => Effect.sync(() => applyTheme(dark))),
+    Layer.sync(ThemeMedia, () =>
+      Stream.fromEventListener<MediaQueryListEvent>(window.matchMedia(mediaQuery), "change").pipe(
+        Stream.map((event) => event.matches),
+      ),
+    ),
+  )
+
+export const ThemeBrowser = browserTheme(readPreference, savePreference)
+
+// A Workbench case owns its document palette for the lifetime of the preview.
+export const themePreview = (preference: typeof Preference.Type) =>
+  browserTheme(() => preference).pipe(
+    Layer.provide(
+      Layer.effectDiscard(
+        Effect.acquireRelease(
+          Effect.sync(() => {
+            const wasDark = document.documentElement.classList.contains("dark")
+            applyTheme(prefersDark(preference))
+            return wasDark
+          }),
+          (wasDark) => Effect.sync(() => applyTheme(wasDark)),
+        ),
+      ),
+    ),
+  )
 
 // Theme effects are deferred until the client adopts the server's model.
 export const ThemeServer = Layer.mergeAll(

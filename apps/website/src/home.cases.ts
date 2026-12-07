@@ -1,9 +1,9 @@
 import { Case } from "effect/ui/testing"
 import { Home } from "./home.ts"
-import { ThemeBrowser } from "./theme.ts"
+import { themePreview } from "./theme.ts"
 
 export const homeCases = Case.make(Home, {
-  empty: { props: { projects: [], year: "2026" }, layer: ThemeBrowser },
+  empty: { props: { projects: [], year: "2026" }, layer: themePreview("system") },
   featured: {
     props: {
       year: "2026",
@@ -16,6 +16,6 @@ export const homeCases = Case.make(Home, {
         },
       ],
     },
-    layer: ThemeBrowser,
+    layer: themePreview("system"),
   },
 })
