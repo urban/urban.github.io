@@ -8,7 +8,7 @@ import {
 } from "./content.server.ts"
 import type { PageData } from "./page.ts"
 import type { Sections } from "./sections.ts"
-import type { Navigation } from "./site.ts"
+import { contentHref, type Navigation } from "./site.ts"
 
 export type ContentFailure = Effect.Error<ReturnType<typeof readProjects>>
 type ContentFiles = FileSystem.FileSystem | Path.Path
@@ -84,12 +84,12 @@ export const routePaths = (
     return [
       "/",
       "/essays/",
-      ...essays.map(({ slug }) => `/essays/${slug}/`),
+      ...essays.map(({ slug }) => contentHref("essays", slug)),
       "/work/",
       ...(sections.about ? ["/about/"] : []),
       ...(sections.now ? ["/now/"] : []),
       ...(sections.projects
-        ? ["/projects/", ...projects.map(({ slug }) => `/projects/${slug}/`)]
+        ? ["/projects/", ...projects.map(({ slug }) => contentHref("projects", slug))]
         : []),
     ]
   })
@@ -112,6 +112,22 @@ export const navigationFor = (
 
 const page = (data: PageData): PageData => data
 
+const decodeSlug = (segment: string): string | undefined => {
+  try {
+    const slug = decodeURIComponent(segment)
+    const invalid =
+      slug === "" ||
+      slug === "." ||
+      slug === ".." ||
+      slug.includes("/") ||
+      slug.includes("\\") ||
+      slug.includes("\0")
+    return invalid ? undefined : slug
+  } catch {
+    return undefined
+  }
+}
+
 export const resolvePage = (
   pathname: string,
   sections: Sections,
@@ -119,8 +135,10 @@ export const resolvePage = (
   directory?: string,
 ): Effect.Effect<PageData | undefined, ContentFailure, ContentFiles> =>
   Effect.gen(function* () {
-    const [, collection, requestedSlug, ...rest] = pathname.replace(/\/$/u, "").split("/")
+    const [, collection, segment, ...rest] = pathname.replace(/\/$/u, "").split("/")
     if (rest.length > 0) return undefined
+    const requestedSlug = segment === undefined ? undefined : decodeSlug(segment)
+    if (segment !== undefined && requestedSlug === undefined) return undefined
 
     switch (collection) {
       case "about":

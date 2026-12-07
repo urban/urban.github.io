@@ -77,7 +77,9 @@ const readCollection = <T>(
         )
         const relativeDirectory = path.dirname(entry)
         const location =
-          relativeDirectory === "." ? collection : `${collection}/${relativeDirectory}`
+          relativeDirectory === "."
+            ? collection
+            : `${collection}/${encodeURIComponent(relativeDirectory)}`
         return {
           slug: flat ? path.basename(entry, ".md") : path.basename(relativeDirectory),
           source,

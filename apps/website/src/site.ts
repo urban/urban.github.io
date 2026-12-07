@@ -23,3 +23,6 @@ export const HomeProps = Schema.Struct({
   navigation: Schema.optionalKey(Navigation),
   year: Schema.String,
 })
+
+export const contentHref = (collection: "essays" | "projects", slug: string): string =>
+  `/${collection}/${encodeURIComponent(slug)}/`
