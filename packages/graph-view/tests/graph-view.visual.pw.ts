@@ -16,6 +16,9 @@ type SelectionChange =
   | { type: "placeholder"; nodeId: string; displayLabel: string; unresolvedTarget: string }
 
 type GraphHarness = {
+  mount: () => Promise<void>
+  mountWithFailingReady: () => Promise<() => void>
+  dispose: () => void
   settleLayout: (tickCount?: number) => Promise<void>
   setTheme: (theme: HarnessTheme) => Promise<void>
   hoverNode: (nodeId: string | null) => Promise<void>
@@ -178,4 +181,43 @@ test.describe("graph view interactions", () => {
         },
       ])
   })
+})
+
+test("releases its canvas and can be mounted again after disposal", async ({ page }) => {
+  await gotoHarness(page)
+  const canvas = page.locator("#app canvas")
+  await expect(canvas).toHaveCount(1)
+
+  await page.evaluate(() => window["__graphViewHarness"]?.dispose())
+  await expect(canvas).toHaveCount(0)
+  await page.evaluate(() => window["__graphViewHarness"]?.dispose())
+
+  await page.evaluate(() => window["__graphViewHarness"]?.mount())
+  await expect(canvas).toHaveCount(1)
+  await selectNode(page, "delta")
+  await expect
+    .poll(() => getSelectionChanges(page))
+    .toContainEqual(expect.objectContaining({ type: "note", nodeId: "delta" }))
+
+  await page.evaluate(() => window["__graphViewHarness"]?.dispose())
+  await expect(canvas).toHaveCount(0)
+})
+
+test("releases a partially started canvas if the ready callback fails", async ({ page }) => {
+  await gotoHarness(page)
+  const canvas = page.locator("#app canvas")
+  await expect(canvas).toHaveCount(1)
+
+  await expect(
+    page.evaluate(() => {
+      const harness = window["__graphViewHarness"]
+      if (harness === undefined) throw new Error("Graph harness is not ready")
+      return harness.mountWithFailingReady()
+    }),
+  ).rejects.toThrow("Graph startup callback failed")
+  await expect(canvas).toHaveCount(1)
+  await selectNode(page, "delta")
+  await expect
+    .poll(() => getSelectionChanges(page))
+    .toContainEqual(expect.objectContaining({ type: "note", nodeId: "delta" }))
 })

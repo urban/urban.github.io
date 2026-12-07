@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect"
 import type { GraphSnapshotNode } from "@urban/build-graph/schema"
 import { createAppState, reduceAppStateWithCommands } from "./app-state"
 import { bindPointerInteractions } from "./interaction"
-import { createLifecycle } from "./lifecycle"
+import { createLifecycle, type Lifecycle } from "./lifecycle"
 import { applyAppTheme, createGraphRenderer, createPixiApp, createWorld } from "./renderer"
 import { centerReleasedSelectedNode, createSimulation, toViewportCenter } from "./simulation"
 import {
@@ -674,7 +674,7 @@ const createPixiAppEffect = Effect.fn("createPixiAppEffect")(function* ({
   })
 })
 
-export const bootstrapGraphVisualizerEffect = Effect.fn("bootstrapGraphVisualizerEffect")(
+const startGraphVisualizer = Effect.fn("bootstrapGraphVisualizerEffect")(
   function* ({
     onSelectionChange,
     onReady,
@@ -683,7 +683,8 @@ export const bootstrapGraphVisualizerEffect = Effect.fn("bootstrapGraphVisualize
     themeSet,
     scrollZoomEnabled,
     documentObject = document,
-  }: GraphVisualizerBootstrapOptions = {}): Effect.fn.Return<
+    lifecycle,
+  }: GraphVisualizerBootstrapOptions & { lifecycle: Lifecycle }): Effect.fn.Return<
     () => void,
     GraphVisualizerBootstrapFailure
   > {
@@ -691,7 +692,15 @@ export const bootstrapGraphVisualizerEffect = Effect.fn("bootstrapGraphVisualize
     const graphThemes = themeSet ?? (yield* readGraphThemeSetFromDocumentEffect(documentObject))
     const graph = yield* loadGraphDataEffect(graphSource)
     const getTheme = () => resolveGraphTheme(documentObject, graphThemes)
-    const app = yield* createPixiAppEffect({ containerSelector: "#app", theme: getTheme() })
+    // Own Pixi as soon as initialization completes, before startup can fail or be interrupted.
+    const app = yield* createPixiAppEffect({ containerSelector: "#app", theme: getTheme() }).pipe(
+      Effect.tap((pixi) =>
+        Effect.sync(() => {
+          lifecycle.add(() => pixi.destroy({ removeView: true }, { children: true, context: true }))
+        }),
+      ),
+      Effect.uninterruptible,
+    )
     const graphRootElement = app.canvas.parentElement
     if (!(graphRootElement instanceof HTMLElement)) {
       return yield* new GraphVisualizerBootstrapError({
@@ -718,6 +727,7 @@ export const bootstrapGraphVisualizerEffect = Effect.fn("bootstrapGraphVisualize
       },
     })
     const { simulation } = simulationController
+    lifecycle.add(simulationController.dispose)
 
     const renderer = createGraphRenderer({
       nodes: graph.nodes,
@@ -729,8 +739,6 @@ export const bootstrapGraphVisualizerEffect = Effect.fn("bootstrapGraphVisualize
       animationsEnabled: !disableAnimations,
     })
 
-    const lifecycle = createLifecycle()
-    lifecycle.add(simulationController.dispose)
     lifecycle.add(renderer.dispose)
 
     const initialSelectedNodeId =
@@ -785,12 +793,18 @@ export const bootstrapGraphVisualizerEffect = Effect.fn("bootstrapGraphVisualize
     }
 
     if (typeof ResizeObserver === "function") {
+      let pendingResize: number | undefined
       const resizeObserver = new ResizeObserver(() => {
-        window.requestAnimationFrame(syncSimulationCenterToViewport)
+        if (pendingResize !== undefined) return
+        pendingResize = window.requestAnimationFrame(() => {
+          pendingResize = undefined
+          syncSimulationCenterToViewport()
+        })
       })
       resizeObserver.observe(graphRootElement)
       lifecycle.add(() => {
         resizeObserver.disconnect()
+        if (pendingResize !== undefined) window.cancelAnimationFrame(pendingResize)
       })
     } else {
       window.addEventListener("resize", syncSimulationCenterToViewport)
@@ -890,7 +904,11 @@ export const bootstrapGraphVisualizerEffect = Effect.fn("bootstrapGraphVisualize
 
     return lifecycle.dispose
   },
+  (start, { lifecycle }) => Effect.onError(start, () => Effect.sync(lifecycle.dispose)),
 )
+
+export const bootstrapGraphVisualizerEffect = (options: GraphVisualizerBootstrapOptions = {}) =>
+  Effect.suspend(() => startGraphVisualizer({ ...options, lifecycle: createLifecycle() }))
 
 export async function bootstrapGraphVisualizer(options: GraphVisualizerBootstrapOptions = {}) {
   return await Effect.runPromise(bootstrapGraphVisualizerEffect(options))
