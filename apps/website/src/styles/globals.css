@@ -496,6 +496,14 @@
 .prose :where(li) {
   margin-block: 0.25rem;
 }
+
+/* Effect Markdown wraps even tight list item text in a paragraph. */
+.prose :where(li > p:first-child) {
+  margin-block-start: 0;
+}
+.prose :where(li > p:last-child, li > p:first-child:has(+ :is(ul, ol))) {
+  margin-block-end: 0;
+}
 .prose :where(:not(pre) > code) {
   background: var(--site-surface);
   padding: 0.15em 0.35em;

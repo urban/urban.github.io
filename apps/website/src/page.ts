@@ -5,7 +5,7 @@ import { icon } from "./icons.ts"
 import { projectList } from "./home.ts"
 import { siteHead, siteLayout } from "./layout.ts"
 import { MarkdownBody, markdownBlocks } from "./markdown.ts"
-import { Navigation, ProjectCard } from "./site.ts"
+import { contentHref, Navigation, ProjectCard } from "./site.ts"
 
 const DisplayDate = Schema.Struct({ iso: Schema.String, label: Schema.String })
 const ArticleCard = Schema.Struct({
@@ -163,7 +163,7 @@ const pageContent = <Msg>(h: HtmlType.H<Msg>, page: PageData) => {
                                 .attrs({
                                   "data-variant": "text",
                                   "aria-label": `Read essay: ${essay.title}`,
-                                  href: `/essays/${essay.slug}/`,
+                                  href: contentHref("essays", essay.slug),
                                 })
                                 .children("Read essay"),
                             ),

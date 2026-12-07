@@ -103,3 +103,38 @@ test("development switches independently restrict routes, navigation, and sectio
   expect(navigationFor("/", production, false)).toEqual([])
   expect(getSections(false, { SITE_DEV_ABOUT: "0" }).about).toBe(true)
 })
+
+test("authored non-ASCII and reserved slug characters round-trip through routes and links", async () => {
+  const directory = fileURLToPath(new URL("./fixtures/encoded-content", import.meta.url))
+  const essayPath = "/essays/caf%C3%A9%20notes/"
+  const projectPath = "/projects/100%25%20ready%20%231/"
+
+  const result = await Effect.gen(function* () {
+    const paths = yield* routePaths(production, directory)
+    const listing = yield* resolvePage("/essays/", production, false, directory)
+    const essay = yield* resolvePage(essayPath, production, false, directory)
+    const project = yield* resolvePage(projectPath, production, false, directory)
+    const malformed = yield* resolvePage("/essays/caf%C3/", production, false, directory)
+    const separator = yield* resolvePage("/essays/caf%C3%A9%2Fnotes/", production, false, directory)
+    if (listing === undefined || essay === undefined)
+      throw new Error("The encoded essay must resolve")
+    const render = (page: typeof listing) =>
+      HtmlServer.renderToHtml(Page, { year: "2026", navigation: [], page })
+    const listPage = yield* render(listing)
+    const essayPage = yield* render(essay)
+    return { paths, listing, essay, project, malformed, separator, listPage, essayPage }
+  }).pipe(Effect.provide(renderLayers), Effect.runPromise)
+
+  expect(result.paths).toContain(essayPath)
+  expect(result.paths).toContain(projectPath)
+  expect(result.listing).toMatchObject({
+    _tag: "Essays",
+    groups: [{ essays: [{ slug: "café notes" }] }],
+  })
+  expect(result.essay).toMatchObject({ _tag: "Detail", title: "Café notes" })
+  expect(result.project).toMatchObject({ _tag: "Detail", title: "Ready" })
+  expect(result.malformed).toBeUndefined()
+  expect(result.separator).toBeUndefined()
+  expect(result.listPage.html).toContain(`href="${essayPath}"`)
+  expect(result.essayPage.html).toContain('src="/assets/essays/caf%C3%A9%20notes/fixture.svg"')
+})
