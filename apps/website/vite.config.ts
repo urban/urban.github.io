@@ -6,6 +6,7 @@ import { contentAssets } from "./src/content-assets.ts"
 import { getSections } from "./src/sections.ts"
 
 export default defineConfig(({ command, isPreview }) => ({
+  appType: "mpa",
   define: {
     "import.meta.env.SITE_GARDEN_ENABLED": JSON.stringify(
       getSections(command === "serve" && !isPreview, process.env).garden,

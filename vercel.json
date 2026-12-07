@@ -4,5 +4,5 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter @apps/personal-website build",
   "devCommand": "pnpm --filter @apps/personal-website dev",
-  "outputDirectory": "packages/website/dist"
+  "outputDirectory": "apps/website/dist"
 }
