@@ -211,10 +211,11 @@
       }
     </script>
     <script type="module">
-      import { bootstrapGraphVisualizer } from "/src/main.ts"
+      import { bootstrapGraphVisualizer } from "/src/bootstrap.ts"
 
       const selectionChanges = []
       let handle = null
+      let dispose
 
       const setTheme = (theme) => {
         document.documentElement.classList.toggle("dark", theme === "dark")
@@ -224,23 +225,39 @@
         await new Promise((resolve) => window.setTimeout(resolve, 250))
       }
 
-      await bootstrapGraphVisualizer({
-        disableAnimations: true,
-        onSelectionChange: (selection) => {
-          selectionChanges.push(selection)
-        },
-        onReady: (graphHandle) => {
-          handle = graphHandle
-          handle.applyStaticLayout([
-            { nodeId: "alpha", x: 320, y: 320 },
-            { nodeId: "beta", x: 180, y: 210 },
-            { nodeId: "gamma", x: 500, y: 190 },
-            { nodeId: "delta", x: 690, y: 320 },
-          ])
-        },
-      })
+      const mount = async () => {
+        dispose = await bootstrapGraphVisualizer({
+          disableAnimations: true,
+          onSelectionChange: (selection) => {
+            selectionChanges.push(selection)
+          },
+          onReady: (graphHandle) => {
+            handle = graphHandle
+            handle.applyStaticLayout([
+              { nodeId: "alpha", x: 320, y: 320 },
+              { nodeId: "beta", x: 180, y: 210 },
+              { nodeId: "gamma", x: 500, y: 190 },
+              { nodeId: "delta", x: 690, y: 320 },
+            ])
+          },
+        })
+      }
+
+      await mount()
 
       window.__graphViewHarness = {
+        mount,
+        mountWithFailingReady: () =>
+          bootstrapGraphVisualizer({
+            disableAnimations: true,
+            onReady: () => {
+              throw new Error("Graph startup callback failed")
+            },
+          }),
+        dispose: () => {
+          dispose()
+          handle = null
+        },
         getSelectionChanges: () => [...selectionChanges],
         clearSelectionChanges: () => {
           selectionChanges.length = 0
