@@ -1,51 +1,109 @@
-import { DateTime, Effect, FileSystem, Path, Schema } from "effect"
+import { resolve } from "node:path"
+import { DateTime, Effect, FileSystem, Path, Schema, SchemaGetter } from "effect"
 import matter from "gray-matter"
+import { MarkdownParser } from "effect/ui/html"
+import { highlightMarkdown } from "./highlight.server.ts"
+import { normalizeMarkdown } from "./markdown.ts"
 
-const Frontmatter = Schema.Struct({
+export const contentRoot = resolve("../../packages/website/content")
+
+const dateFromString = Schema.Date.pipe(
+  Schema.encodeTo(Schema.String, { decode: SchemaGetter.Date(), encode: SchemaGetter.String() }),
+)
+const dateFromFrontmatter = Schema.Union([Schema.DateTimeUtcFromDate, Schema.DateTimeUtcFromString])
+const ArticleFrontmatter = Schema.Struct({
   title: Schema.String,
   description: Schema.String,
-  updatedAt: Schema.Union([Schema.DateTimeUtcFromDate, Schema.DateTimeUtcFromString]),
-  repoURL: Schema.String,
+  createdAt: dateFromFrontmatter,
+  updatedAt: dateFromFrontmatter,
   published: Schema.optional(Schema.Boolean),
 })
+const ProjectFrontmatter = Schema.Struct({
+  ...ArticleFrontmatter.fields,
+  demoURL: Schema.optional(Schema.String),
+  repoURL: Schema.String,
+})
+const NowFrontmatter = Schema.Struct({
+  ...ArticleFrontmatter.fields,
+  published: Schema.Boolean,
+})
+const WorkFrontmatter = Schema.Struct({
+  company: Schema.String,
+  role: Schema.String,
+  location: Schema.String,
+  locationType: Schema.Literals(["On-Site", "Remote", "Hybrid"]),
+  dateStart: dateFromString,
+  dateEnd: Schema.Union([dateFromString, Schema.Literal("Present")]),
+})
 
-class InvalidProject extends Schema.TaggedError<
-  InvalidProject,
+class InvalidContent extends Schema.TaggedError<
+  InvalidContent,
   { readonly brand: unique symbol }
->()("InvalidProject", {
+>()("InvalidContent", {
   file: Schema.String,
   cause: Schema.Defect(),
 }) {}
 
-export const readHomeProjects = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
-  const directory = path.resolve("../../packages/website/content/projects")
-  const entries = yield* fileSystem.glob("*/index.md", { root: directory })
-  const projects = yield* Effect.forEach(entries.toSorted(), (entry) =>
-    Effect.gen(function* () {
-      const file = path.join(directory, entry)
-      const source = yield* fileSystem.readFileString(file)
-      const frontmatter = yield* Effect.try({
-        try: () => matter(source).data,
-        catch: (cause) => new InvalidProject({ file, cause }),
-      })
-      const data = yield* Schema.decodeUnknownEffect(Frontmatter)(frontmatter).pipe(
-        Effect.mapError((cause) => new InvalidProject({ file, cause })),
-      )
-      return {
-        slug: path.basename(path.dirname(entry)),
-        title: data.title,
-        description: data.description,
-        href: data.repoURL,
-        date: data.updatedAt,
-        published: data.published ?? true,
-      }
-    }),
-  )
+type Collection = "projects" | "essays" | "now" | "work"
 
-  return projects
-    .filter(({ published }) => published)
-    .toSorted((a, b) => DateTime.Order(b.date, a.date))
-    .map(({ slug, title, description, href }) => ({ slug, title, description, href }))
-})
+const readCollection = <T>(
+  collection: Collection,
+  frontmatter: Schema.Codec<T, unknown>,
+  directory: string,
+) =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const root = path.join(directory, collection)
+    const flat = collection === "work"
+    const entries = yield* fileSystem.glob(flat ? "*.md" : "*/index.md", { root })
+    return yield* Effect.forEach(entries.toSorted(), (entry) =>
+      Effect.gen(function* () {
+        const file = path.join(root, entry)
+        const input = yield* fileSystem.readFileString(file)
+        const { data: raw, content: source } = yield* Effect.try({
+          try: () => matter(input),
+          catch: (cause) => new InvalidContent({ file, cause }),
+        })
+        const data = yield* Schema.decodeUnknownEffect(frontmatter)(raw).pipe(
+          Effect.mapError((cause) => new InvalidContent({ file, cause })),
+        )
+        const document = yield* Effect.try({
+          try: () => normalizeMarkdown(MarkdownParser.parseMarkdown(source, {})),
+          catch: (cause) => new InvalidContent({ file, cause }),
+        })
+        const highlights = yield* highlightMarkdown(document).pipe(
+          Effect.mapError((cause) => new InvalidContent({ file, cause })),
+        )
+        const relativeDirectory = path.dirname(entry)
+        const location =
+          relativeDirectory === "." ? collection : `${collection}/${relativeDirectory}`
+        return {
+          slug: flat ? path.basename(entry, ".md") : path.basename(relativeDirectory),
+          source,
+          data,
+          body: { document, assetBase: `/assets/${location}/`, highlights },
+        }
+      }),
+    )
+  })
+
+export const readProjects = (directory = contentRoot) =>
+  readCollection("projects", ProjectFrontmatter, directory)
+export const readEssays = (directory = contentRoot) =>
+  readCollection("essays", ArticleFrontmatter, directory)
+export const readUpdates = (directory = contentRoot) =>
+  readCollection("now", NowFrontmatter, directory)
+export const readWork = (directory = contentRoot) =>
+  readCollection("work", WorkFrontmatter, directory)
+
+export const publishedProjectCards = (projects: Effect.Success<ReturnType<typeof readProjects>>) =>
+  projects
+    .filter(({ data }) => data.published ?? true)
+    .toSorted((a, b) => DateTime.Order(b.data.updatedAt, a.data.updatedAt))
+    .map(({ slug, data: { title, description, repoURL } }) => ({
+      slug,
+      title,
+      description,
+      href: repoURL,
+    }))

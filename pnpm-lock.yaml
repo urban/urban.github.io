@@ -66,6 +66,9 @@ importers:
       '@types/node':
         specifier: 25.9.9
         version: 25.9.9
+      shiki:
+        specifier: 4.6.0
+        version: 4.6.0
       tailwindcss:
         specifier: 4.3.3
         version: 4.3.3

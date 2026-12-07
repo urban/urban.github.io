@@ -22,6 +22,7 @@
     "@tailwindcss/vite": "4.3.5",
     "@types/bun": "1.4.3",
     "@types/node": "25.9.9",
+    "shiki": "4.6.0",
     "tailwindcss": "4.3.3",
     "typescript": "catalog:",
     "vite": "8.3.8"
