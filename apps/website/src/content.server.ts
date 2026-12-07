@@ -1,7 +1,7 @@
 import { resolve } from "node:path"
 import { DateTime, Effect, FileSystem, Path, Schema, SchemaGetter } from "effect"
 import matter from "gray-matter"
-import { MarkdownParser } from "effect/ui/html"
+import { type Markdown, MarkdownParser } from "effect/ui/html"
 import { highlightMarkdown } from "./highlight.server.ts"
 import { normalizeMarkdown } from "./markdown.ts"
 
@@ -36,13 +36,30 @@ const WorkFrontmatter = Schema.Struct({
   dateEnd: Schema.Union([dateFromString, Schema.Literal("Present")]),
 })
 
-class InvalidContent extends Schema.TaggedError<
+export class InvalidContent extends Schema.TaggedError<
   InvalidContent,
   { readonly brand: unique symbol }
 >()("InvalidContent", {
   file: Schema.String,
   cause: Schema.Defect(),
 }) {}
+
+export const readMarkdownBody = (
+  source: string,
+  file: string,
+  assetBase: string,
+  transform: (document: Markdown.Document) => Markdown.Document = (document) => document,
+) =>
+  Effect.gen(function* () {
+    const document = yield* Effect.try({
+      try: () => transform(normalizeMarkdown(MarkdownParser.parseMarkdown(source, {}))),
+      catch: (cause) => new InvalidContent({ file, cause }),
+    })
+    const highlights = yield* highlightMarkdown(document).pipe(
+      Effect.mapError((cause) => new InvalidContent({ file, cause })),
+    )
+    return { document, assetBase, highlights }
+  })
 
 type Collection = "projects" | "essays" | "now" | "work"
 
@@ -68,13 +85,6 @@ const readCollection = <T>(
         const data = yield* Schema.decodeUnknownEffect(frontmatter)(raw).pipe(
           Effect.mapError((cause) => new InvalidContent({ file, cause })),
         )
-        const document = yield* Effect.try({
-          try: () => normalizeMarkdown(MarkdownParser.parseMarkdown(source, {})),
-          catch: (cause) => new InvalidContent({ file, cause }),
-        })
-        const highlights = yield* highlightMarkdown(document).pipe(
-          Effect.mapError((cause) => new InvalidContent({ file, cause })),
-        )
         const relativeDirectory = path.dirname(entry)
         const location =
           relativeDirectory === "."
@@ -84,7 +94,7 @@ const readCollection = <T>(
           slug: flat ? path.basename(entry, ".md") : path.basename(relativeDirectory),
           source,
           data,
-          body: { document, assetBase: `/assets/${location}/`, highlights },
+          body: yield* readMarkdownBody(source, file, `/assets/${location}/`),
         }
       }),
     )

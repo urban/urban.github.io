@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@urban/build-graph": "workspace:*",
+    "@urban/graph-view": "workspace:*",
     "effect": "catalog:",
     "gray-matter": "^4.0.3",
     "lucide-static": "1.88.0"

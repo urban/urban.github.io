@@ -38,6 +38,12 @@ importers:
 
   apps/website:
     dependencies:
+      '@urban/build-graph':
+        specifier: workspace:*
+        version: link:../../packages/build-graph
+      '@urban/graph-view':
+        specifier: workspace:*
+        version: link:../../packages/graph-view
       effect:
         specifier: 'catalog:'
         version: 4.2.1

@@ -78,14 +78,14 @@ test("development switches independently restrict routes, navigation, and sectio
     SITE_DEV_GARDEN: "0",
   })
   const paths = await Promise.all(
-    ["projects", "now", "about"].map((section) =>
+    ["projects", "now", "about", "garden"].map((section) =>
       resolvePage(`/${section}/`, off, true).pipe(
         Effect.provide(NodeServices.layer),
         Effect.runPromise,
       ),
     ),
   )
-  expect(paths).toEqual([undefined, undefined, undefined])
+  expect(paths).toEqual([undefined, undefined, undefined, undefined])
   expect(navigationFor("/", off, true)).toEqual([])
   for (const path of [
     "projects/logo.png",
@@ -96,7 +96,11 @@ test("development switches independently restrict routes, navigation, and sectio
     expect(ownsContentAsset(path, off)).toBe(false)
   }
 
-  const now = getSections(true, { SITE_DEV_PROJECTS: "0", SITE_DEV_ABOUT: "0" })
+  const now = getSections(true, {
+    SITE_DEV_PROJECTS: "0",
+    SITE_DEV_ABOUT: "0",
+    SITE_DEV_GARDEN: "0",
+  })
   expect(ownsContentAsset("now/2026-11/reader.png", now)).toBe(true)
   expect(ownsContentAsset("now/2026-11/reader.png", production)).toBe(false)
   expect(navigationFor("/now/", now, true)).toEqual([{ href: "/now/", text: "Now", current: true }])
