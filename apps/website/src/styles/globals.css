@@ -606,3 +606,26 @@
   width: 1.125rem;
   height: 1.125rem;
 }
+
+.now-entry {
+  scroll-margin-top: 2rem;
+}
+.now-entry > header {
+  margin-bottom: 2rem;
+}
+.now-entry + .now-entry {
+  border-top: 1px solid var(--site-rule);
+  padding-top: 3rem;
+}
+.now-entry h2 a {
+  color: inherit;
+}
+.callout {
+  border-inline-start: 0.2rem solid var(--site-accent);
+  background: var(--site-surface);
+  padding: 0.75rem 1rem;
+}
+.callout > .callout-title {
+  margin-top: 0;
+  font-weight: 600;
+}

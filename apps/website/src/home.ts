@@ -1,7 +1,7 @@
 import { BriefcaseBusiness, Code, ExternalLink, Mail, X } from "lucide-static"
 import { Schema } from "effect"
 import { Html } from "effect/ui/html"
-import { HomeProps, siteEmail, siteName } from "./site.ts"
+import { HomeProps, type ProjectCard, siteEmail, siteName } from "./site.ts"
 import { icon } from "./icons.ts"
 import { siteHead, siteLayout } from "./layout.ts"
 
@@ -47,7 +47,7 @@ const homeIntro = (h: Html.H<never>) =>
 
 export const projectList = <Msg>(
   h: Html.H<Msg>,
-  projects: typeof HomeProps.Type.projects,
+  projects: ReadonlyArray<typeof ProjectCard.Type>,
   headingLevel: 2 | 3 = 3,
 ) =>
   projects.length === 0
@@ -152,7 +152,7 @@ export const Home = Html.component({
   update: ($) => $.model,
   head: () => siteHead("Home", homeDescription, "home"),
   view: (h) =>
-    siteLayout(h, { layout: "home", year: h.props.year }, [
+    siteLayout(h, { layout: "home", year: h.props.year, navigation: h.props.navigation }, [
       h.div
         .class("grid-surface")
         .children(
@@ -160,21 +160,23 @@ export const Home = Html.component({
             .class("site-container")
             .children(
               homeIntro(h),
-              h.section
-                .class("home-projects")
-                .attr("aria-labelledby", "projects-title")
-                .children(
-                  h.h2
-                    .id("projects-title")
-                    .class("site-heading")
-                    .attr("data-variant", "section")
-                    .children("Projects"),
-                  h.p
-                    .class("site-text")
-                    .attr("data-variant", "body")
-                    .children("Tools and experiments in how we build software."),
-                  projectList(h, h.props.projects),
-                ),
+              h.props.projects === undefined
+                ? null
+                : h.section
+                    .class("home-projects")
+                    .attr("aria-labelledby", "projects-title")
+                    .children(
+                      h.h2
+                        .id("projects-title")
+                        .class("site-heading")
+                        .attr("data-variant", "section")
+                        .children("Projects"),
+                      h.p
+                        .class("site-text")
+                        .attr("data-variant", "body")
+                        .children("Tools and experiments in how we build software."),
+                      projectList(h, h.props.projects),
+                    ),
             ),
         ),
       contact(h),

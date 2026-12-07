@@ -10,7 +10,16 @@ export const ProjectCard = Schema.Struct({
   href: Schema.String,
 })
 
+export const Navigation = Schema.Array(
+  Schema.Struct({
+    href: Schema.String,
+    text: Schema.String,
+    current: Schema.Boolean,
+  }),
+)
+
 export const HomeProps = Schema.Struct({
-  projects: Schema.Array(ProjectCard),
+  projects: Schema.optionalKey(Schema.Array(ProjectCard)),
+  navigation: Schema.optionalKey(Navigation),
   year: Schema.String,
 })

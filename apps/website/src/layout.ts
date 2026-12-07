@@ -1,7 +1,7 @@
 import { type Html, HtmlHead } from "effect/ui/html"
 import { Head } from "effect/ui"
 import type { View } from "effect/ui"
-import { siteName } from "./site.ts"
+import { type Navigation, siteName } from "./site.ts"
 import { Theme } from "./theme.ts"
 
 type Layout = "home" | "page"
@@ -14,7 +14,11 @@ export const siteHead = (title: string, description: string, layout: Layout) => 
 
 export const siteLayout = <Msg, R>(
   h: Html.H<Msg>,
-  options: { readonly layout: Layout; readonly year: string },
+  options: {
+    readonly layout: Layout
+    readonly year: string
+    readonly navigation?: typeof Navigation.Type | undefined
+  },
   content: ReadonlyArray<View.Content<Msg, R>>,
 ) =>
   h.div.class("site-shell").children(
@@ -34,6 +38,24 @@ export const siteLayout = <Msg, R>(
                 .attrs({ src: "/uf-logo-white.svg", alt: "", "aria-hidden": "true" }),
               h.span.children(siteName),
             ),
+          options.navigation?.length
+            ? h.nav
+                .class("site-navigation")
+                .attr("aria-label", "Primary")
+                .children(
+                  options.navigation.map(({ href, text, current }) =>
+                    h.a
+                      .key(href)
+                      .class("site-link")
+                      .attrs({
+                        href,
+                        "data-variant": "navigation",
+                        "aria-current": current ? "page" : undefined,
+                      })
+                      .children(text),
+                  ),
+                )
+            : null,
         ),
       ),
     ),
