@@ -1,14 +1,17 @@
 {
-  "name": "@apps/effect-website",
+  "name": "@apps/personal-website",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vite build",
     "dev": "vite",
+    "postbuild": "pnpm run verify:production",
     "preview": "vite preview",
+    "serve": "vite preview",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify:production": "bun ./src/verify-production.ts"
   },
   "dependencies": {
     "@urban/build-graph": "workspace:*",

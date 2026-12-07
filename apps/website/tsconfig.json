@@ -4,7 +4,8 @@
     "rootDir": ".",
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
     "types": ["bun", "node", "vite/client", "effect/ui/html/HtmlServerViteDocument"],
-    "noEmit": true
+    "noEmit": true,
+    "tsBuildInfoFile": "./.tsbuildinfo/website.tsbuildinfo"
   },
   "include": ["src", "vite.config.ts"]
 }

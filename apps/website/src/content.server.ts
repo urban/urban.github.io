@@ -5,7 +5,7 @@ import { type Markdown, MarkdownParser } from "effect/ui/html"
 import { highlightMarkdown } from "./highlight.server.ts"
 import { normalizeMarkdown } from "./markdown.ts"
 
-export const contentRoot = resolve("../../packages/website/content")
+export const contentRoot = resolve("content")
 
 const dateFromString = Schema.Date.pipe(
   Schema.encodeTo(Schema.String, { decode: SchemaGetter.Date(), encode: SchemaGetter.String() }),
