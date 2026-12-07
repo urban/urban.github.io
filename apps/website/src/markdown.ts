@@ -14,7 +14,7 @@ export const MarkdownBody = Schema.Struct({
 
 export type MarkdownBody = typeof MarkdownBody.Type
 
-const inlineText = (node: Markdown.Inline): string => {
+export const inlineText = (node: Markdown.Inline): string => {
   switch (node._tag) {
     case "Text":
     case "InlineCode":
@@ -81,6 +81,12 @@ const imageView = <Msg>(h: Html.H<Msg>, base: string, image: Markdown.Image) =>
 
 export const markdownBlocks = <Msg>(host: Html.H<Msg>, body: MarkdownBody) =>
   Markdown.viewBlocks(host, body.document, {
+    inlineIslands: {
+      GardenWikiLink: (h, { href }, content) =>
+        href === undefined
+          ? h.span.class("text-sm opacity-75").children(content)
+          : h.a.class("styled-link").attr("href", href).children(h.span.children(content)),
+    },
     islands: {
       Callout: (h, attributes, content) =>
         h.aside

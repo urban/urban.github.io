@@ -6,11 +6,15 @@ import {
   readWork,
   publishedProjectCards,
 } from "./content.server.ts"
+import { readGarden, resolveGardenPage } from "./garden.server.ts"
+import { gardenHref } from "./garden.ts"
 import type { PageData } from "./page.ts"
 import type { Sections } from "./sections.ts"
 import { contentHref, type Navigation } from "./site.ts"
 
-export type ContentFailure = Effect.Error<ReturnType<typeof readProjects>>
+export type ContentFailure = Effect.Error<
+  ReturnType<typeof readProjects> | ReturnType<typeof readGarden>
+>
 type ContentFiles = FileSystem.FileSystem | Path.Path
 
 const formatDate = new Intl.DateTimeFormat("en-US", {
@@ -81,6 +85,7 @@ export const routePaths = (
   Effect.gen(function* () {
     const essays = yield* publishedEssays(directory)
     const projects = sections.projects ? yield* readProjects(directory) : []
+    const garden = sections.garden ? yield* readGarden(directory) : undefined
     return [
       "/",
       "/essays/",
@@ -88,6 +93,7 @@ export const routePaths = (
       "/work/",
       ...(sections.about ? ["/about/"] : []),
       ...(sections.now ? ["/now/"] : []),
+      ...(garden?.validatedNotes.map(({ slug }) => gardenHref(slug) + "/") ?? []),
       ...(sections.projects
         ? ["/projects/", ...projects.map(({ slug }) => contentHref("projects", slug))]
         : []),
@@ -102,6 +108,7 @@ export const navigationFor = (
   const links = [
     { enabled: development && sections.projects, href: "/projects/", text: "Projects" },
     { enabled: sections.now, href: "/now/", text: "Now" },
+    { enabled: sections.garden, href: "/garden/", text: "The Garden" },
     { enabled: development && sections.about, href: "/about/", text: "About" },
   ]
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`
@@ -141,6 +148,10 @@ export const resolvePage = (
     if (segment !== undefined && requestedSlug === undefined) return undefined
 
     switch (collection) {
+      case "garden":
+        return sections.garden && requestedSlug !== "index"
+          ? yield* resolveGardenPage(requestedSlug ?? "index", directory)
+          : undefined
       case "about":
         return sections.about && requestedSlug === undefined ? page({ _tag: "About" }) : undefined
       case "projects": {

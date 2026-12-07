@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-static"
 import { Schema } from "effect"
 import { type Html as HtmlType, Html } from "effect/ui/html"
+import { GardenContent, GardenPage } from "./garden.ts"
 import { icon } from "./icons.ts"
 import { projectList } from "./home.ts"
 import { siteHead, siteLayout } from "./layout.ts"
@@ -58,14 +59,17 @@ const NowPage = Schema.TaggedStruct("Now", {
   ),
 })
 
-export const PageData = Schema.Union([
-  AboutPage,
-  ProjectsPage,
-  EssaysPage,
-  DetailPage,
-  WorkPage,
-  NowPage,
-])
+export const PageData: Schema.Union<
+  readonly [
+    typeof AboutPage,
+    typeof ProjectsPage,
+    typeof EssaysPage,
+    typeof DetailPage,
+    typeof WorkPage,
+    typeof NowPage,
+    typeof GardenPage,
+  ]
+> = Schema.Union([AboutPage, ProjectsPage, EssaysPage, DetailPage, WorkPage, NowPage, GardenPage])
 export type PageData = typeof PageData.Type
 
 const pageProps = Schema.Struct({
@@ -83,6 +87,7 @@ const titleAndDescription = (page: PageData): readonly [string, string] => {
     case "Essays":
       return ["Essays", "A collection of essays on topics I am passionate about."]
     case "Detail":
+    case "Garden":
       return [page.title, page.description]
     case "Work":
       return ["Work", "Where I have worked and what I have done."]
@@ -120,6 +125,8 @@ const pageContent = <Msg>(h: HtmlType.H<Msg>, page: PageData) => {
   const container = h.div.class("site-container").attr("data-width", "reading")
 
   switch (page._tag) {
+    case "Garden":
+      return GardenContent(h, page)
     case "About":
       return container.children(pageHeading(h, title))
     case "Projects":
