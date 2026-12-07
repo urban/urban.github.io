@@ -1,6 +1,7 @@
 packages:
   - scripts
   - packages/*
+  - apps/*
 
 catalog:
   "@effect/platform-node": 4.2.1
