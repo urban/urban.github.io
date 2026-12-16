@@ -7,3 +7,6 @@ catalog:
   "@effect/platform-node": 4.2.1
   effect: 4.2.1
   typescript: ^7.0.2
+
+allowBuilds:
+  esbuild: false

@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Node.js 24.12 or later
-- pnpm 10.8.1
+- pnpm 12.29.0
 - Bun
 
 ## Development
