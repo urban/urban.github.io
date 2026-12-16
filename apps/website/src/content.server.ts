@@ -113,9 +113,9 @@ export const publishedProjectCards = (projects: Effect.Success<ReturnType<typeof
   projects
     .filter(({ data }) => data.published ?? true)
     .toSorted((a, b) => DateTime.Order(b.data.updatedAt, a.data.updatedAt))
-    .map(({ slug, data: { title, description, repoURL } }) => ({
+    .map(({ slug, data: { title, description, demoURL, repoURL } }) => ({
       slug,
       title,
       description,
-      href: repoURL,
+      href: demoURL || repoURL,
     }))

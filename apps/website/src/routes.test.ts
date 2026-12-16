@@ -58,10 +58,11 @@ test("the site has an empty essay state while published project listings retain 
 
   expect(result.essays).toEqual({ _tag: "Essays", groups: [] })
   if (result.projects?._tag !== "Projects") throw new Error("Projects must resolve")
-  expect(result.projects.projects.map(({ slug }) => slug)).toEqual([
-    "dotai",
-    "agent-skills",
-    "dotfiles",
+  expect(result.projects.projects.map(({ slug, href }) => [slug, href])).toEqual([
+    ["the-stack", "https://the-stack.urbanfaubion.com/"],
+    ["dotai", "https://github.com/urban/dotai"],
+    ["agent-skills", "https://github.com/urban/agent-skills"],
+    ["dotfiles", "https://github.com/urban/dotfiles"],
   ])
   expect(result.draft).toMatchObject({ _tag: "Detail", title: "ralph" })
   expect(result.published).toMatchObject({

@@ -1,6 +1,6 @@
 ---
-title: "dotfiles"
-description: "Personal development environment configuration, managed through a custom CLI tool."
+title: "Dotfiles"
+description: "Personal macOS dotfiles and bootstrap scripts for reproducible system setup, developer tooling, and Docker-based project sandboxes."
 createdAt: 2026-03-31
 updatedAt: 2026-03-31
 demoURL: ""
